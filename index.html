@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StudyHub</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#f8f9ff}
+  button{cursor:pointer}
+  input,select,textarea{font-family:'Segoe UI',sans-serif}
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-thumb{background:#c7d2fe;border-radius:99px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const C={primary:"#6C63FF",secondary:"#F5F4FF",accent:"#FF6584",success:"#22c55e",warning:"#f59e0b",text:"#1e1b4b",muted:"#6b7280",bg:"#f8f9ff",card:"#ffffff"};
+const MATS=[
+  {id:1,type:"pdf",title:"Biology Chapter 5 – Cell Division",subject:"Biology",date:"Mar 1, 2026",size:"2.4 MB"},
+  {id:2,type:"image",title:"Periodic Table Reference",subject:"Chemistry",date:"Feb 28, 2026",size:"850 KB"},
+  {id:3,type:"note",title:"World War II Timeline",subject:"History",date:"Feb 25, 2026",size:"—"},
+  {id:4,type:"pdf",title:"Algebra Basics – Formulas",subject:"Mathematics",date:"Feb 20, 2026",size:"1.1 MB"},
+];
+const QUIZZES=[
+  {id:1,title:"Cell Division Quiz",subject:"Biology",questions:10,type:"MCQ + T/F",duration:"15 min",attempted:true,score:80},
+  {id:2,title:"Periodic Table Test",subject:"Chemistry",questions:8,type:"MCQ",duration:"10 min",attempted:false},
+  {id:3,title:"WWII Short Answer",subject:"History",questions:5,type:"Short Answer",duration:"20 min",attempted:true,score:60},
+];
+const QQS=[
+  {id:1,type:"mcq",question:"Which phase of mitosis involves the separation of chromatids?",options:["Prophase","Metaphase","Anaphase","Telophase"],answer:2},
+  {id:2,type:"tf",question:"DNA replication occurs during the S phase of interphase.",answer:true},
+  {id:3,type:"mcq",question:"How many chromosomes does a human somatic cell have?",options:["23","46","48","44"],answer:1},
+  {id:4,type:"short",question:"Briefly explain the role of spindle fibers during cell division."},
+  {id:5,type:"tf",question:"Meiosis produces 4 genetically identical daughter cells.",answer:false},
+];
+const SC={Biology:"#22c55e",Chemistry:"#6C63FF",History:"#f59e0b",Mathematics:"#ef4444"};
+
+function Badge({label,color}){return <span style={{background:color+"22",color,fontSize:11,fontWeight:700,padding:"2px 10px",borderRadius:20}}>{label}</span>}
+function TypeIcon({type}){return <span style={{fontSize:22}}>{{pdf:"📄",image:"🖼️",note:"📝"}[type]||"📁"}</span>}
+function StatCard({icon,label,value,color}){return(
+  <div style={{background:C.card,borderRadius:14,padding:"20px 24px",flex:1,boxShadow:"0 2px 12px #0001",minWidth:140}}>
+    <div style={{fontSize:28}}>{icon}</div>
+    <div style={{fontSize:26,fontWeight:800,color:color||C.text,marginTop:6}}>{value}</div>
+    <div style={{fontSize:13,color:C.muted,marginTop:2}}>{label}</div>
+  </div>
+)}
+
+function Sidebar({role,page,setPage,setRole}){
+  const nav=role==="teacher"
+    ?[{key:"t-dashboard",icon:"🏠",label:"Dashboard"},{key:"t-upload",icon:"⬆️",label:"Upload Material"},{key:"t-create",icon:"✏️",label:"Create Quiz"},{key:"t-students",icon:"👥",label:"Students"}]
+    :[{key:"dashboard",icon:"🏠",label:"Dashboard"},{key:"materials",icon:"📚",label:"Study Materials"},{key:"quizzes",icon:"📝",label:"Practice Quizzes"},{key:"progress",icon:"📊",label:"My Progress"}];
+  return(
+    <div style={{width:220,minHeight:"100vh",background:C.text,display:"flex",flexDirection:"column",padding:"24px 0",position:"sticky",top:0,height:"100vh"}}>
+      <div style={{padding:"0 20px 24px",borderBottom:"1px solid #ffffff22"}}>
+        <div style={{fontSize:22,fontWeight:800,color:"#fff"}}>📖 StudyHub</div>
+        <div style={{fontSize:12,color:"#a5b4fc",marginTop:4}}>{role==="teacher"?"Teacher Portal":"Student Portal"}</div>
+      </div>
+      <nav style={{flex:1,padding:"16px 0"}}>
+        {nav.map(n=>(
+          <div key={n.key} onClick={()=>setPage(n.key)} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 20px",cursor:"pointer",background:page===n.key?"#ffffff18":"transparent",borderLeft:page===n.key?"3px solid #6C63FF":"3px solid transparent",color:page===n.key?"#fff":"#a5b4fc",fontWeight:page===n.key?700:400,fontSize:14}}>
+            <span>{n.icon}</span>{n.label}
+          </div>
+        ))}
+      </nav>
+      <div style={{padding:"16px 20px",borderTop:"1px solid #ffffff22"}}>
+        <div style={{color:"#a5b4fc",fontSize:13,marginBottom:8}}>Logged in as <b style={{color:"#fff"}}>{role==="teacher"?"Ms. Sharma":"Rahul K."}</b></div>
+        <div onClick={()=>{setRole(null);setPage("login");}} style={{color:"#ff6584",fontSize:13,cursor:"pointer",fontWeight:600}}>← Log out</div>
+      </div>
+    </div>
+  );
+}
+
+function StudentDashboard({setPage}){return(
+  <div>
+    <h2 style={{margin:"0 0 4px",color:C.text}}>Welcome back, Rahul! 👋</h2>
+    <p style={{color:C.muted,marginBottom:24}}>Here's what's happening with your studies today.</p>
+    <div style={{display:"flex",gap:16,flexWrap:"wrap",marginBottom:28}}>
+      <StatCard icon="📚" label="Materials Available" value="12" color={C.primary}/>
+      <StatCard icon="✅" label="Quizzes Completed" value="5" color={C.success}/>
+      <StatCard icon="⭐" label="Avg. Score" value="74%" color={C.warning}/>
+      <StatCard icon="🔥" label="Day Streak" value="7" color={C.accent}/>
+    </div>
+    <div style={{display:"flex",gap:20,flexWrap:"wrap"}}>
+      <div style={{flex:2,minWidth:260,background:C.card,borderRadius:14,padding:20,boxShadow:"0 2px 12px #0001"}}>
+        <div style={{fontWeight:700,fontSize:15,marginBottom:14,color:C.text}}>📋 Recent Materials</div>
+        {MATS.slice(0,3).map(m=>(
+          <div key={m.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid #f1f1f1"}}>
+            <TypeIcon type={m.type}/>
+            <div style={{flex:1}}>
+              <div style={{fontWeight:600,fontSize:13,color:C.text}}>{m.title}</div>
+              <Badge label={m.subject} color={SC[m.subject]||C.primary}/>
+            </div>
+            <div style={{fontSize:11,color:C.muted}}>{m.date}</div>
+          </div>
+        ))}
+        <div onClick={()=>setPage("materials")} style={{marginTop:12,color:C.primary,fontSize:13,fontWeight:700,cursor:"pointer"}}>View all materials →</div>
+      </div>
+      <div style={{flex:1,minWidth:220,background:C.card,borderRadius:14,padding:20,boxShadow:"0 2px 12px #0001"}}>
+        <div style={{fontWeight:700,fontSize:15,marginBottom:14,color:C.text}}>🎯 Pending Quizzes</div>
+        {QUIZZES.filter(q=>!q.attempted).map(q=>(
+          <div key={q.id} style={{background:C.secondary,borderRadius:10,padding:14,marginBottom:10}}>
+            <div style={{fontWeight:700,fontSize:13,color:C.text}}>{q.title}</div>
+            <div style={{fontSize:12,color:C.muted,margin:"4px 0"}}>{q.questions} questions · {q.duration}</div>
+            <button onClick={()=>setPage("quiz")} style={{background:C.primary,color:"#fff",border:"none",borderRadius:8,padding:"6px 14px",fontSize:12,fontWeight:700,marginTop:4}}>Start Quiz</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+)}
+
+function MaterialsPage(){
+  const [search,setSearch]=React.useState("");
+  const [filter,setFilter]=React.useState("All");
+  const subjects=["All","Biology","Chemistry","History","Mathematics"];
+  const filtered=MATS.filter(m=>(filter==="All"||m.subject===filter)&&m.title.toLowerCase().includes(search.toLowerCase()));
+  return(
+    <div>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>Study Materials</h2>
+      <p style={{color:C.muted,marginBottom:20}}>Browse and access all uploaded resources.</p>
+      <div style={{display:"flex",gap:12,marginBottom:20,flexWrap:"wrap"}}>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍  Search materials..." style={{flex:1,minWidth:200,padding:"10px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:14,outline:"none"}}/>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {subjects.map(s=>(
+            <button key={s} onClick={()=>setFilter(s)} style={{padding:"8px 16px",borderRadius:20,border:"none",background:filter===s?C.primary:"#ede9fe",color:filter===s?"#fff":C.primary,fontWeight:700,fontSize:13}}>{s}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:16}}>
+        {filtered.map(m=>(
+          <div key={m.id} style={{background:C.card,borderRadius:14,padding:20,boxShadow:"0 2px 12px #0001",display:"flex",flexDirection:"column",gap:10}}>
+            <div style={{fontSize:36}}><TypeIcon type={m.type}/></div>
+            <div style={{fontWeight:700,fontSize:14,color:C.text}}>{m.title}</div>
+            <Badge label={m.subject} color={SC[m.subject]||C.primary}/>
+            <div style={{fontSize:12,color:C.muted}}>{m.date}{m.size!=="—"&&` · ${m.size}`}</div>
+            <button style={{background:C.secondary,color:C.primary,border:"none",borderRadius:8,padding:"8px",fontWeight:700,fontSize:13}}>{m.type==="note"?"📖 Read Note":"👁 Preview"}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QuizzesPage({setPage}){return(
+  <div>
+    <h2 style={{margin:"0 0 4px",color:C.text}}>Practice Quizzes</h2>
+    <p style={{color:C.muted,marginBottom:20}}>Test your knowledge with subject-wise quizzes.</p>
+    <div style={{display:"flex",flexDirection:"column",gap:14}}>
+      {QUIZZES.map(q=>(
+        <div key={q.id} style={{background:C.card,borderRadius:14,padding:"18px 22px",boxShadow:"0 2px 12px #0001",display:"flex",alignItems:"center",gap:16,flexWrap:"wrap"}}>
+          <div style={{width:48,height:48,borderRadius:12,background:(SC[q.subject]||C.primary)+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>
+            {q.type.includes("MCQ")?"📝":q.type.includes("Short")?"✍️":"✅"}
+          </div>
+          <div style={{flex:1}}>
+            <div style={{fontWeight:700,fontSize:15,color:C.text}}>{q.title}</div>
+            <div style={{fontSize:13,color:C.muted,marginTop:3}}>{q.questions} questions · {q.type} · ⏱ {q.duration}</div>
+          </div>
+          <Badge label={q.subject} color={SC[q.subject]||C.primary}/>
+          {q.attempted&&<div style={{textAlign:"center"}}><div style={{fontWeight:800,fontSize:18,color:q.score>=70?C.success:C.warning}}>{q.score}%</div><div style={{fontSize:11,color:C.muted}}>Score</div></div>}
+          <button onClick={()=>setPage("quiz")} style={{background:q.attempted?"#f1f0ff":C.primary,color:q.attempted?C.primary:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontWeight:700,fontSize:13}}>{q.attempted?"Retake":"Start Quiz"}</button>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+
+function QuizPage({setPage}){
+  const [idx,setIdx]=React.useState(0);
+  const [answers,setAnswers]=React.useState({});
+  const q=QQS[idx],total=QQS.length;
+  return(
+    <div style={{maxWidth:620,margin:"0 auto"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+        <h2 style={{margin:0,color:C.text}}>Cell Division Quiz</h2>
+        <span style={{fontSize:13,color:C.muted}}>Question {idx+1} of {total}</span>
+      </div>
+      <div style={{background:"#e0e7ff",borderRadius:99,height:8,marginBottom:28}}>
+        <div style={{width:`${(idx/total)*100}%`,background:C.primary,height:8,borderRadius:99,transition:"width 0.3s"}}/>
+      </div>
+      <div style={{background:C.card,borderRadius:18,padding:30,boxShadow:"0 4px 24px #0001"}}>
+        <div style={{fontSize:13,color:C.primary,fontWeight:700,marginBottom:10}}>{q.type==="mcq"?"Multiple Choice":q.type==="tf"?"True / False":"Short Answer"}</div>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:24,lineHeight:1.5}}>{q.question}</div>
+        {q.type==="mcq"&&<div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {q.options.map((opt,i)=>(
+            <div key={i} onClick={()=>setAnswers({...answers,[q.id]:i})} style={{padding:"13px 18px",borderRadius:12,border:`2px solid ${answers[q.id]===i?C.primary:"#e5e7eb"}`,background:answers[q.id]===i?C.secondary:"#fff",cursor:"pointer",fontWeight:answers[q.id]===i?700:400,color:answers[q.id]===i?C.primary:C.text,fontSize:14}}>
+              {String.fromCharCode(65+i)}. {opt}
+            </div>
+          ))}
+        </div>}
+        {q.type==="tf"&&<div style={{display:"flex",gap:16}}>
+          {["True","False"].map(v=>(
+            <div key={v} onClick={()=>setAnswers({...answers,[q.id]:v})} style={{flex:1,padding:18,borderRadius:12,border:`2px solid ${answers[q.id]===v?C.primary:"#e5e7eb"}`,background:answers[q.id]===v?C.secondary:"#fff",cursor:"pointer",textAlign:"center",fontWeight:700,color:answers[q.id]===v?C.primary:C.text,fontSize:15}}>
+              {v==="True"?"✅ True":"❌ False"}
+            </div>
+          ))}
+        </div>}
+        {q.type==="short"&&<textarea value={answers[q.id]||""} onChange={e=>setAnswers({...answers,[q.id]:e.target.value})} placeholder="Write your answer here..." rows={5} style={{width:"100%",borderRadius:12,border:"2px solid #e5e7eb",padding:14,fontSize:14,resize:"vertical",outline:"none"}}/>}
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:28}}>
+          <button onClick={()=>setIdx(Math.max(0,idx-1))} disabled={idx===0} style={{padding:"10px 22px",borderRadius:10,border:"2px solid #e5e7eb",background:"#fff",color:C.muted,fontWeight:700,opacity:idx===0?0.5:1}}>← Back</button>
+          <button onClick={()=>idx===total-1?setPage("results"):setIdx(idx+1)} style={{padding:"10px 28px",borderRadius:10,border:"none",background:C.primary,color:"#fff",fontWeight:700,fontSize:14}}>{idx===total-1?"Submit Quiz 🎉":"Next →"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResultsPage({setPage}){
+  const score=80;
+  const breakdown=[{label:"MCQ",correct:2,total:3},{label:"True/False",correct:1,total:2},{label:"Short Answer",correct:1,total:1,pending:true}];
+  return(
+    <div style={{maxWidth:560,margin:"0 auto",textAlign:"center"}}>
+      <div style={{fontSize:64,marginBottom:8}}>🎉</div>
+      <h2 style={{color:C.text,margin:"0 0 6px"}}>Quiz Completed!</h2>
+      <p style={{color:C.muted}}>Cell Division Quiz · Biology</p>
+      <div style={{background:C.card,borderRadius:18,padding:32,boxShadow:"0 4px 24px #0001",margin:"24px 0"}}>
+        <div style={{fontSize:60,fontWeight:900,color:score>=70?C.success:C.warning}}>{score}%</div>
+        <div style={{color:C.muted,fontSize:14,marginBottom:24}}>4 out of 5 correct (1 pending review)</div>
+        <div style={{display:"flex",flexDirection:"column",gap:10,textAlign:"left"}}>
+          {breakdown.map(b=>(
+            <div key={b.label} style={{display:"flex",alignItems:"center",gap:12,background:C.secondary,borderRadius:10,padding:"12px 16px"}}>
+              <div style={{fontWeight:700,color:C.text,width:100}}>{b.label}</div>
+              <div style={{flex:1,background:"#e0e7ff",borderRadius:99,height:8}}><div style={{width:`${(b.correct/b.total)*100}%`,background:C.primary,height:8,borderRadius:99}}/></div>
+              <div style={{fontSize:13,fontWeight:700,color:b.pending?C.warning:C.success}}>{b.pending?"Pending":`${b.correct}/${b.total}`}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{display:"flex",gap:12,justifyContent:"center"}}>
+        <button onClick={()=>setPage("quiz")} style={{padding:"12px 24px",borderRadius:12,border:"2px solid "+C.primary,background:"#fff",color:C.primary,fontWeight:700}}>Retake Quiz</button>
+        <button onClick={()=>setPage("quizzes")} style={{padding:"12px 24px",borderRadius:12,border:"none",background:C.primary,color:"#fff",fontWeight:700}}>Back to Quizzes</button>
+      </div>
+    </div>
+  );
+}
+
+function ProgressPage(){
+  const subjects=[{name:"Biology",score:80,quizzes:3,color:"#22c55e"},{name:"Chemistry",score:65,quizzes:2,color:"#6C63FF"},{name:"History",score:70,quizzes:1,color:"#f59e0b"},{name:"Mathematics",score:55,quizzes:1,color:"#ef4444"}];
+  return(
+    <div>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>My Progress</h2>
+      <p style={{color:C.muted,marginBottom:24}}>Track your performance across all subjects.</p>
+      <div style={{display:"flex",gap:16,flexWrap:"wrap",marginBottom:28}}>
+        <StatCard icon="📝" label="Total Quizzes Taken" value="7" color={C.primary}/>
+        <StatCard icon="⭐" label="Overall Average" value="74%" color={C.warning}/>
+        <StatCard icon="🏆" label="Best Subject" value="Biology" color={C.success}/>
+      </div>
+      <div style={{background:C.card,borderRadius:14,padding:24,boxShadow:"0 2px 12px #0001"}}>
+        <div style={{fontWeight:700,fontSize:15,marginBottom:18,color:C.text}}>Subject-wise Performance</div>
+        {subjects.map(s=>(
+          <div key={s.name} style={{marginBottom:20}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}><span style={{fontWeight:600,color:C.text}}>{s.name}</span><span style={{fontWeight:700,color:s.color}}>{s.score}%</span></div>
+            <div style={{background:"#e0e7ff",borderRadius:99,height:10}}><div style={{width:`${s.score}%`,background:s.color,height:10,borderRadius:99}}/></div>
+            <div style={{fontSize:12,color:C.muted,marginTop:4}}>{s.quizzes} quiz{s.quizzes>1?"zes":"" } taken</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TeacherDashboard(){
+  const activity=[
+    {name:"Ananya S.",action:"Completed Biology Quiz",score:"90%",time:"2h ago"},
+    {name:"Rahul K.",action:"Accessed WWII Notes",score:null,time:"3h ago"},
+    {name:"Priya M.",action:"Completed Chemistry Test",score:"64%",time:"5h ago"},
+    {name:"Dev R.",action:"Downloaded Algebra PDF",score:null,time:"Yesterday"},
+  ];
+  return(
+    <div>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>Teacher Dashboard 👩‍🏫</h2>
+      <p style={{color:C.muted,marginBottom:24}}>Manage your content and monitor students.</p>
+      <div style={{display:"flex",gap:16,flexWrap:"wrap",marginBottom:28}}>
+        <StatCard icon="👥" label="Total Students" value="142" color={C.primary}/>
+        <StatCard icon="📚" label="Materials Uploaded" value="28" color={C.success}/>
+        <StatCard icon="📝" label="Quizzes Created" value="11" color={C.warning}/>
+        <StatCard icon="✅" label="Avg. Class Score" value="71%" color={C.accent}/>
+      </div>
+      <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
+        <div style={{flex:2,minWidth:260,background:C.card,borderRadius:14,padding:20,boxShadow:"0 2px 12px #0001"}}>
+          <div style={{fontWeight:700,fontSize:15,marginBottom:14,color:C.text}}>📊 Recent Student Activity</div>
+          {activity.map((a,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid #f1f1f1"}}>
+              <div style={{width:36,height:36,borderRadius:"50%",background:C.primary+"22",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,color:C.primary,fontSize:14}}>{a.name[0]}</div>
+              <div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,color:C.text}}>{a.name}</div><div style={{fontSize:12,color:C.muted}}>{a.action}</div></div>
+              {a.score&&<Badge label={a.score} color={parseInt(a.score)>=70?C.success:C.warning}/>}
+              <div style={{fontSize:11,color:C.muted}}>{a.time}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{flex:1,minWidth:200,display:"flex",flexDirection:"column",gap:16}}>
+          {[{icon:"⬆️",label:"Upload New Material",color:C.primary},{icon:"✏️",label:"Create New Quiz",color:C.success},{icon:"📊",label:"View Reports",color:C.warning}].map(a=>(
+            <div key={a.label} style={{background:C.card,borderRadius:14,padding:18,boxShadow:"0 2px 12px #0001",display:"flex",alignItems:"center",gap:14}}>
+              <div style={{width:44,height:44,borderRadius:12,background:a.color+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{a.icon}</div>
+              <div style={{fontWeight:700,color:C.text}}>{a.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UploadPage(){
+  const [dragging,setDragging]=React.useState(false);
+  const [uploaded,setUploaded]=React.useState(false);
+  const [form,setForm]=React.useState({title:"",subject:"Biology",type:"pdf"});
+  return(
+    <div style={{maxWidth:620}}>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>Upload Study Material</h2>
+      <p style={{color:C.muted,marginBottom:24}}>Add PDFs, images, or text notes for your students.</p>
+      <div style={{background:C.card,borderRadius:18,padding:28,boxShadow:"0 2px 12px #0001"}}>
+        <div onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);setUploaded(true);}}
+          style={{border:`2.5px dashed ${dragging?C.primary:"#c7d2fe"}`,borderRadius:14,padding:36,textAlign:"center",background:dragging?C.secondary:"#f8f9ff",marginBottom:22,cursor:"pointer"}}>
+          {uploaded?<div style={{color:C.success,fontWeight:700,fontSize:16}}>✅ File ready to upload!</div>
+            :<><div style={{fontSize:36}}>☁️</div><div style={{fontWeight:700,color:C.primary,marginTop:8}}>Drag & drop file here</div><div style={{color:C.muted,fontSize:13,marginTop:4}}>or click to browse · PDF, JPG, PNG supported</div></>}
+        </div>
+        {[{label:"Material Title",key:"title",type:"input"},{label:"Subject",key:"subject",type:"select",options:["Biology","Chemistry","History","Mathematics"]},{label:"Material Type",key:"type",type:"select",options:["pdf","image","note"]}].map(f=>(
+          <div key={f.key} style={{marginBottom:16}}>
+            <label style={{fontWeight:600,fontSize:13,color:C.text,display:"block",marginBottom:6}}>{f.label}</label>
+            {f.type==="input"?<input value={form[f.key]} onChange={e=>setForm({...form,[f.key]:e.target.value})} style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:14,outline:"none"}}/>
+              :<select value={form[f.key]} onChange={e=>setForm({...form,[f.key]:e.target.value})} style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:14,outline:"none",background:"#fff"}}>
+                {f.options.map(o=><option key={o}>{o}</option>)}
+              </select>}
+          </div>
+        ))}
+        <button style={{width:"100%",padding:14,background:C.primary,color:"#fff",border:"none",borderRadius:12,fontWeight:800,fontSize:15,marginTop:6}}>⬆️ Upload Material</button>
+      </div>
+    </div>
+  );
+}
+
+function CreateQuizPage(){
+  const [questions,setQuestions]=React.useState([{type:"mcq",question:"",options:["","","",""],answer:0}]);
+  function addQ(type){const base={type,question:""};if(type==="mcq")base.options=["","","",""];setQuestions([...questions,base]);}
+  return(
+    <div style={{maxWidth:680}}>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>Create a Quiz</h2>
+      <p style={{color:C.muted,marginBottom:24}}>Build a practice quiz for your students.</p>
+      <div style={{background:C.card,borderRadius:18,padding:24,boxShadow:"0 2px 12px #0001",marginBottom:20}}>
+        <div style={{display:"flex",gap:14,flexWrap:"wrap"}}>
+          {[{l:"Quiz Title",p:"e.g. Cell Division Quiz"},{l:"Subject",p:"e.g. Biology"},{l:"Time Limit (mins)",p:"e.g. 15"}].map(f=>(
+            <div key={f.l} style={{flex:1,minWidth:160}}>
+              <label style={{fontWeight:600,fontSize:13,color:C.text,display:"block",marginBottom:6}}>{f.l}</label>
+              <input placeholder={f.p} style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:13,outline:"none"}}/>
+            </div>
+          ))}
+        </div>
+      </div>
+      {questions.map((q,qi)=>(
+        <div key={qi} style={{background:C.card,borderRadius:14,padding:20,boxShadow:"0 2px 12px #0001",marginBottom:14}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+            <span style={{fontWeight:700,color:C.primary}}>Q{qi+1} · {q.type==="mcq"?"Multiple Choice":q.type==="tf"?"True/False":"Short Answer"}</span>
+            <button onClick={()=>setQuestions(questions.filter((_,i)=>i!==qi))} style={{background:"#fee2e2",color:"#ef4444",border:"none",borderRadius:8,padding:"4px 12px",fontWeight:700,fontSize:12}}>Remove</button>
+          </div>
+          <input placeholder="Enter question..." style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:14,outline:"none",marginBottom:10}}/>
+          {q.type==="mcq"&&q.options.map((_,oi)=>(
+            <input key={oi} placeholder={`Option ${String.fromCharCode(65+oi)}`} style={{width:"100%",padding:"8px 14px",borderRadius:8,border:"1.5px solid #e0e0f0",fontSize:13,outline:"none",marginBottom:6}}/>
+          ))}
+          {q.type==="tf"&&<div style={{color:C.muted,fontSize:13}}>Students will answer True or False.</div>}
+          {q.type==="short"&&<textarea placeholder="(Optional) Model answer..." rows={2} style={{width:"100%",borderRadius:8,border:"1.5px solid #e0e0f0",padding:10,fontSize:13,resize:"none",outline:"none"}}/>}
+        </div>
+      ))}
+      <div style={{display:"flex",gap:10,marginBottom:20}}>
+        {[["mcq","+ MCQ"],["tf","+ True/False"],["short","+ Short Answer"]].map(([t,l])=>(
+          <button key={t} onClick={()=>addQ(t)} style={{padding:"9px 16px",borderRadius:10,border:`2px solid ${C.primary}`,background:"#fff",color:C.primary,fontWeight:700,fontSize:13}}>{l}</button>
+        ))}
+      </div>
+      <button style={{width:"100%",padding:14,background:C.primary,color:"#fff",border:"none",borderRadius:12,fontWeight:800,fontSize:15}}>🚀 Publish Quiz</button>
+    </div>
+  );
+}
+
+function StudentsPage(){
+  const students=[
+    {name:"Ananya Singh",email:"ananya@mail.com",quizzes:6,avg:88},
+    {name:"Rahul Kumar",email:"rahul@mail.com",quizzes:5,avg:74},
+    {name:"Priya Mehra",email:"priya@mail.com",quizzes:4,avg:61},
+    {name:"Dev Rao",email:"dev@mail.com",quizzes:3,avg:55},
+    {name:"Sneha Patel",email:"sneha@mail.com",quizzes:7,avg:92},
+  ];
+  return(
+    <div>
+      <h2 style={{margin:"0 0 4px",color:C.text}}>Students</h2>
+      <p style={{color:C.muted,marginBottom:24}}>Overview of enrolled students and their performance.</p>
+      <div style={{background:C.card,borderRadius:14,overflow:"hidden",boxShadow:"0 2px 12px #0001"}}>
+        <table style={{width:"100%",borderCollapse:"collapse"}}>
+          <thead>
+            <tr style={{background:C.secondary}}>
+              {["Student","Email","Quizzes Taken","Avg. Score","Status"].map(h=>(
+                <th key={h} style={{padding:"13px 18px",textAlign:"left",fontSize:12,fontWeight:700,color:C.primary,textTransform:"uppercase",letterSpacing:0.5}}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((s,i)=>(
+              <tr key={i} style={{borderTop:"1px solid #f1f1f1"}}>
+                <td style={{padding:"14px 18px"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:10}}>
+                    <div style={{width:34,height:34,borderRadius:"50%",background:C.primary+"22",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,color:C.primary}}>{s.name[0]}</div>
+                    <span style={{fontWeight:600,fontSize:14,color:C.text}}>{s.name}</span>
+                  </div>
+                </td>
+                <td style={{padding:"14px 18px",fontSize:13,color:C.muted}}>{s.email}</td>
+                <td style={{padding:"14px 18px",fontSize:14,fontWeight:600,color:C.text}}>{s.quizzes}</td>
+                <td style={{padding:"14px 18px"}}><span style={{fontWeight:800,color:s.avg>=70?C.success:C.warning}}>{s.avg}%</span></td>
+                <td style={{padding:"14px 18px"}}><Badge label={s.avg>=70?"On Track":"Needs Help"} color={s.avg>=70?C.success:C.warning}/></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function LoginPage({setRole,setPage}){
+  const [tab,setTab]=React.useState("student");
+  return(
+    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#6C63FF22 0%,#F5F4FF 100%)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{background:"#fff",borderRadius:20,padding:40,width:360,boxShadow:"0 8px 40px #0002"}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{fontSize:36}}>📖</div>
+          <div style={{fontSize:24,fontWeight:900,color:C.text}}>StudyHub</div>
+          <div style={{color:C.muted,fontSize:13}}>Your smart learning platform</div>
+        </div>
+        <div style={{display:"flex",background:C.secondary,borderRadius:12,padding:4,marginBottom:24}}>
+          {["student","teacher"].map(t=>(
+            <button key={t} onClick={()=>setTab(t)} style={{flex:1,padding:"8px",borderRadius:10,border:"none",background:tab===t?C.primary:"transparent",color:tab===t?"#fff":C.muted,fontWeight:700,fontSize:14}}>
+              {t==="student"?"👨‍🎓 Student":"👩‍🏫 Teacher"}
+            </button>
+          ))}
+        </div>
+        {[{label:"Email",placeholder:"you@email.com",type:"email"},{label:"Password",placeholder:"••••••••",type:"password"}].map(f=>(
+          <div key={f.label} style={{marginBottom:14}}>
+            <label style={{fontWeight:600,fontSize:13,color:C.text,display:"block",marginBottom:5}}>{f.label}</label>
+            <input type={f.type} placeholder={f.placeholder} style={{width:"100%",padding:"11px 14px",borderRadius:10,border:"1.5px solid #e0e0f0",fontSize:14,outline:"none"}}/>
+          </div>
+        ))}
+        <button onClick={()=>{setRole(tab);setPage(tab==="teacher"?"t-dashboard":"dashboard");}}
+          style={{width:"100%",padding:14,background:C.primary,color:"#fff",border:"none",borderRadius:12,fontWeight:800,fontSize:15,marginTop:8}}>
+          Log In
+        </button>
+        <div style={{textAlign:"center",marginTop:14,fontSize:13,color:C.muted}}>
+          Don't have an account? <span style={{color:C.primary,fontWeight:700,cursor:"pointer"}}>Sign up</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const [role,setRole]=React.useState(null);
+  const [page,setPage]=React.useState("login");
+  const pages={
+    dashboard:<StudentDashboard setPage={setPage}/>,
+    materials:<MaterialsPage/>,
+    quizzes:<QuizzesPage setPage={setPage}/>,
+    quiz:<QuizPage setPage={setPage}/>,
+    results:<ResultsPage setPage={setPage}/>,
+    progress:<ProgressPage/>,
+    "t-dashboard":<TeacherDashboard/>,
+    "t-upload":<UploadPage/>,
+    "t-create":<CreateQuizPage/>,
+    "t-students":<StudentsPage/>,
+  };
+  if(!role) return <LoginPage setRole={setRole} setPage={setPage}/>;
+  return(
+    <div style={{display:"flex",minHeight:"100vh",fontFamily:"'Segoe UI',sans-serif",background:C.bg}}>
+      <Sidebar role={role} page={page} setPage={setPage} setRole={setRole}/>
+      <main style={{flex:1,padding:"36px 32px",overflowY:"auto"}}>
+        {pages[page]||<div style={{color:C.muted}}>Page not found</div>}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
